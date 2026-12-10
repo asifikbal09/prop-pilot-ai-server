@@ -27,9 +27,16 @@ def test_settings_fail_fast_without_jwt_secret(monkeypatch) -> None:
 
 
 def test_database_url_overrides_parts_and_uses_asyncpg() -> None:
-    s = Settings(_env_file=None, JWT_SECRET="x" * 32, DATABASE_URL="postgres://u:p@h:1/d")
+    s = Settings(
+        _env_file=None,
+        JWT_SECRET="x" * 32,
+        DATABASE_URL="postgresql://u:p@ep-neon.tech/d?sslmode=require&channel_binding=require",
+    )
     assert s.database_url.drivername == "postgresql+asyncpg"
-    assert (s.database_url.host, s.database_url.database) == ("h", "d")
+    assert (s.database_url.host, s.database_url.database) == ("ep-neon.tech", "d")
+    assert "channel_binding" not in s.database_url.query
+    assert "sslmode" not in s.database_url.query
+    assert s.database_url.query["ssl"] == "require"
 
 
 def test_password_is_hashed_with_argon2() -> None:

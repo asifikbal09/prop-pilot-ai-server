@@ -48,8 +48,15 @@ class Settings(BaseSettings):
     @property
     def database_url(self) -> URL:
         if self.DATABASE_URL:
-            # Hosts hand out postgres:// URLs; SQLAlchemy needs the asyncpg driver.
-            return make_url(self.DATABASE_URL).set(drivername="postgresql+asyncpg")
+            # Hosts hand out postgres:// URLs with libpq params (sslmode, channel_binding);
+            # asyncpg expects postgresql+asyncpg and `ssl` instead of `sslmode`.
+            url = make_url(self.DATABASE_URL).set(drivername="postgresql+asyncpg")
+            query = dict(url.query)
+            query.pop("channel_binding", None)
+            sslmode = query.pop("sslmode", None)
+            if sslmode and sslmode != "disable":
+                query.setdefault("ssl", "require")
+            return url.set(query=query)
         return URL.create(
             drivername="postgresql+asyncpg",
             username=self.DB_USER,
