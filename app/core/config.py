@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     # Embeddings (HuggingFace TEI)
     EMBEDDINGS_URL: str = "http://127.0.0.1:8090"
 
+    # LLM (Google Gemini)
+    GEMINI_API_KEY: SecretStr = SecretStr("")
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+
     # SMTP Email (Follow-up automation; disabled by default for safe local runs)
     SMTP_ENABLED: bool = False
     SMTP_HOST: str = "smtp.gmail.com"
