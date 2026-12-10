@@ -38,13 +38,13 @@ def run_migrations_offline() -> None:
 
 def do_run_migrations(connection: Connection) -> None:
     schema = settings.DB_SCHEMA
-    # Self-bootstrapping: works on a bare Postgres (e.g. Render) without init SQL.
+    # Self-bootstrapping: works on a bare Postgres (e.g. Render/Neon) without init SQL.
     connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{schema}"'))
-    connection.execute(text(f'SET search_path TO "{schema}", public'))
     connection.commit()
     context.configure(connection=connection, target_metadata=target_metadata)
     with context.begin_transaction():
+        connection.execute(text(f'SET LOCAL search_path TO "{schema}", public'))
         context.run_migrations()
 
 

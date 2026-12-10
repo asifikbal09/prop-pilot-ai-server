@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import Depends
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -18,8 +19,14 @@ engine = create_async_engine(
     pool_size=5,
     max_overflow=10,
     pool_pre_ping=True,
-    connect_args={"server_settings": {"search_path": f"{settings.DB_SCHEMA},public"}},
 )
+
+
+@event.listens_for(engine.sync_engine, "begin")
+def _set_search_path(conn) -> None:
+    # Transaction-scoped search_path works on both direct Postgres and PgBouncer/Neon poolers.
+    conn.execute(text(f'SET LOCAL search_path TO "{settings.DB_SCHEMA}", public'))
+
 
 SessionLocal = async_sessionmaker(
     engine,
