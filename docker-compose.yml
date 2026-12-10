@@ -3,7 +3,7 @@ services:
     build: .
     container_name: proppilot-api
     ports:
-      - "8000:8000"
+      - "8002:8000"
     env_file:
       - .env
     environment:
@@ -28,7 +28,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5433:5432"
+      - "5434:5432"
     volumes:
       - proppilot-db-data:/var/lib/postgresql/data
       - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
