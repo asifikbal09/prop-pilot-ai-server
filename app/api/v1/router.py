@@ -1,5 +1,6 @@
 from fastapi.routing import APIRouter
 
+from app.modules.chat.controllers import router as chat_router
 from app.modules.followups.controllers import router as followup_router
 from app.modules.health.controllers import router as health_router
 from app.modules.knowledge.controllers import router as knowledge_router
@@ -15,3 +16,4 @@ api_router.include_router(property_router)
 api_router.include_router(lead_router)
 api_router.include_router(followup_router)
 api_router.include_router(knowledge_router)
+api_router.include_router(chat_router)

@@ -17,6 +17,9 @@ def get_user_service(session: SessionDep) -> UserService:
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+optional_oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="/api/v1/auth/login", auto_error=False
+)
 
 
 async def get_current_user(
@@ -25,7 +28,17 @@ async def get_current_user(
     return await service.get_user_by_token(token)
 
 
+async def get_optional_user(
+    token: Annotated[str | None, Depends(optional_oauth2_scheme)],
+    service: UserServiceDep,
+) -> User | None:
+    if not token:
+        return None
+    return await service.get_user_by_token(token)
+
+
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+OptionalUserDep = Annotated[User | None, Depends(get_optional_user)]
 
 
 async def require_admin(user: CurrentUserDep) -> User:
