@@ -1,7 +1,16 @@
 import uuid
+from datetime import UTC, datetime
 
 from app.core.exceptions.errors import BadRequestError, ForbiddenError, NotFoundError
-from app.modules.leads.models import Lead, LeadSource, LeadStatus
+from app.modules.followups.models import (
+    FollowUp,
+    FollowUpChannel,
+    FollowUpStatus,
+    FollowUpTrigger,
+)
+from app.modules.followups.repositories import FollowUpRepository
+from app.modules.followups.services import draft_followup_copy
+from app.modules.leads.models import Lead, LeadSource, LeadStatus, LeadTier
 from app.modules.leads.repositories import LeadRepository
 from app.modules.leads.schemas import (
     LeadCreate,
@@ -23,10 +32,30 @@ class LeadService:
     """Business rules for leads, scoring, and property matching."""
 
     def __init__(
-        self, repo: LeadRepository, property_repo: PropertyRepository
+        self,
+        repo: LeadRepository,
+        property_repo: PropertyRepository,
+        followup_repo: FollowUpRepository | None = None,
     ) -> None:
         self.repo = repo
         self.property_repo = property_repo
+        self.followup_repo = followup_repo
+
+    async def _schedule_hot_lead_followup(self, lead: Lead) -> None:
+        if self.followup_repo is None or lead.tier != LeadTier.HOT:
+            return
+        subject, message = draft_followup_copy(lead, None, FollowUpTrigger.HOT_LEAD)
+        await self.followup_repo.add(
+            FollowUp(
+                lead_id=lead.id,
+                channel=FollowUpChannel.EMAIL,
+                trigger=FollowUpTrigger.HOT_LEAD,
+                status=FollowUpStatus.PENDING,
+                scheduled_at=datetime.now(UTC),
+                subject=subject,
+                message=message,
+            )
+        )
 
     @staticmethod
     def _apply_score(lead: Lead) -> None:
@@ -63,7 +92,9 @@ class LeadService:
         payload["full_name"] = payload["full_name"].strip()
         lead = Lead(user_id=user_id, **payload)
         self._apply_score(lead)
-        return LeadRead.model_validate(await self.repo.add(lead))
+        saved = await self.repo.add(lead)
+        await self._schedule_hot_lead_followup(saved)
+        return LeadRead.model_validate(saved)
 
     async def submit_user_inquiry(
         self, user: User, data: LeadInquiryCreate, source: LeadSource = LeadSource.WEB
@@ -77,7 +108,9 @@ class LeadService:
             **data.model_dump(),
         )
         self._apply_score(lead)
-        return LeadRead.model_validate(await self.repo.add(lead))
+        saved = await self.repo.add(lead)
+        await self._schedule_hot_lead_followup(saved)
+        return LeadRead.model_validate(saved)
 
     async def list_leads(self, filters: LeadFilters) -> LeadPage:
         items, total = await self.repo.search(filters)
