@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_MINUTES: int = 30
 
+    # Embeddings (HuggingFace TEI)
+    EMBEDDINGS_URL: str = "http://127.0.0.1:8090"
+
     # SMTP Email (Follow-up automation; disabled by default for safe local runs)
     SMTP_ENABLED: bool = False
     SMTP_HOST: str = "smtp.gmail.com"
