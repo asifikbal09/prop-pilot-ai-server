@@ -1,6 +1,7 @@
 import uuid
+from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.chat.models import ChatMessageRecord, ChatSession
@@ -52,6 +53,7 @@ class ChatRepository:
             role=role,
             content=content,
             tool_calls=tool_calls or [],
+            created_at=datetime.now(UTC),
         )
         self.db_session.add(record)
         await self.db_session.flush()
@@ -59,9 +61,10 @@ class ChatRepository:
         return record
 
     async def list_messages(self, session_id: uuid.UUID) -> list[ChatMessageRecord]:
+        role_order = case((ChatMessageRecord.role == "user", 0), else_=1)
         stmt = (
             select(ChatMessageRecord)
             .where(ChatMessageRecord.session_id == session_id)
-            .order_by(ChatMessageRecord.created_at.asc(), ChatMessageRecord.id)
+            .order_by(ChatMessageRecord.created_at.asc(), role_order, ChatMessageRecord.id)
         )
         return list((await self.db_session.scalars(stmt)).all())
