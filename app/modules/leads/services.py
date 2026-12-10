@@ -1,7 +1,7 @@
 import uuid
 
 from app.core.exceptions.errors import BadRequestError, ForbiddenError, NotFoundError
-from app.modules.leads.models import Lead, LeadSource
+from app.modules.leads.models import Lead, LeadSource, LeadStatus
 from app.modules.leads.repositories import LeadRepository
 from app.modules.leads.schemas import (
     LeadCreate,
@@ -73,6 +73,7 @@ class LeadService:
             full_name=user.full_name,
             email=user.email.lower(),
             source=source,
+            status=LeadStatus.NEW,
             **data.model_dump(),
         )
         self._apply_score(lead)

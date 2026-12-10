@@ -57,8 +57,8 @@ def calculate_lead_score(lead: Lead) -> tuple[int, LeadTier]:
         score += 5
 
     # Urgency & pipeline stage (max 40)
-    score += TIMELINE_POINTS[lead.timeline]
-    score += STATUS_POINTS[lead.status]
+    score += TIMELINE_POINTS[lead.timeline or LeadTimeline.EXPLORING]
+    score += STATUS_POINTS[lead.status or LeadStatus.NEW]
 
     clamped = max(0, min(100, score))
     return clamped, tier_for_score(clamped)
