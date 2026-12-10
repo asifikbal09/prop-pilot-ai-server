@@ -22,11 +22,14 @@ os.environ.pop("DATABASE_URL", None)
 os.environ.setdefault("JWT_SECRET", "test-secret-" + "x" * 40)
 
 from httpx import ASGITransport, AsyncClient  # noqa: E402
-from sqlalchemy import text  # noqa: E402
+from sqlalchemy import text, update  # noqa: E402
 
+import app.db.all_models  # noqa: E402, F401
 from app.core.config import get_settings  # noqa: E402
+from app.db.base import Base  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.modules.users.models import Role, User  # noqa: E402
 
 settings = get_settings()
 AUTH = "/api/v1/auth"
@@ -64,8 +67,9 @@ def pytest_sessionstart(session: pytest.Session) -> None:
 @pytest.fixture(autouse=True)
 async def clean_db() -> AsyncIterator[None]:
     yield
+    tables = ", ".join(Base.metadata.tables.keys())
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE TABLE users RESTART IDENTITY CASCADE"))
+        await conn.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"))
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -119,3 +123,19 @@ def login(client: AsyncClient) -> Callable[..., Awaitable[str]]:
 
 def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+async def user_token(register, login) -> str:
+    await register(email="buyer@example.com", full_name="Buyer User")
+    return await login(email="buyer@example.com")
+
+
+@pytest.fixture
+async def admin_token(register, login, db_session) -> str:
+    await register(email="admin@example.com", full_name="Agency Admin")
+    await db_session.execute(
+        update(User).where(User.email == "admin@example.com").values(role=Role.ADMIN)
+    )
+    await db_session.commit()
+    return await login(email="admin@example.com")
