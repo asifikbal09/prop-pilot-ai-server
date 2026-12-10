@@ -4,7 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from app.core.exceptions.errors import NotFoundError
-from app.integrations.embeddings.client import EmbeddingClient
+from app.integrations.embeddings.client import Embedder
 from app.modules.knowledge.models import KnowledgeChunk
 from app.modules.knowledge.repositories import KnowledgeRepository
 from app.modules.knowledge.schemas import (
@@ -79,7 +79,7 @@ def format_property_text(prop: Property) -> str:
 class KnowledgeService:
     """Business rules for RAG knowledge chunks, hybrid search, and ingestion."""
 
-    def __init__(self, repo: KnowledgeRepository, embedder: EmbeddingClient) -> None:
+    def __init__(self, repo: KnowledgeRepository, embedder: Embedder) -> None:
         self.repo = repo
         self.embedder = embedder
 

@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -25,8 +26,10 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_MINUTES: int = 30
 
-    # Embeddings (HuggingFace TEI)
+    # Embeddings ("tei" for local Docker TEI, "gemini" for Render/cloud without TEI)
+    EMBEDDINGS_PROVIDER: Literal["tei", "gemini"] = "tei"
     EMBEDDINGS_URL: str = "http://127.0.0.1:8090"
+    GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
 
     # LLM (Google Gemini)
     GEMINI_API_KEY: SecretStr = SecretStr("")
