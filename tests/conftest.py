@@ -14,11 +14,12 @@ import asyncpg
 import pytest
 from dotenv import dotenv_values
 
-# Point the app at the test database BEFORE any app module is imported.
+# Point the app at the local test database BEFORE any app module is imported.
+# Setting DATABASE_URL="" in os.environ overrides any DATABASE_URL inside .env!
 _env = {**dotenv_values(".env"), **os.environ}
 TEST_DB = f"{_env.get('DB_NAME', 'proppilot')}_test"
 os.environ["DB_NAME"] = TEST_DB
-os.environ.pop("DATABASE_URL", None)
+os.environ["DATABASE_URL"] = ""
 os.environ.setdefault("JWT_SECRET", "test-secret-" + "x" * 40)
 
 from httpx import ASGITransport, AsyncClient  # noqa: E402
@@ -32,6 +33,12 @@ from app.main import app  # noqa: E402
 from app.modules.users.models import Role, User  # noqa: E402
 
 settings = get_settings()
+assert settings.database_url.host in ("localhost", "127.0.0.1", "db") and (
+    settings.database_url.database or ""
+).endswith("_test"), (
+    f"Refusing to run destructive tests against non-test DB: "
+    f"{settings.database_url.host}/{settings.database_url.database}"
+)
 AUTH = "/api/v1/auth"
 PASSWORD = "secret123"
 
